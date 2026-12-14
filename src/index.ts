@@ -2,7 +2,6 @@ import {
   BTreeInviteDatabase,
   InviteManager,
   SharedBlindPairing,
-  type Invite,
   type IReadOnlyInviteDatabase,
 } from "@happy0/blind-pairing-persisted";
 import BlindPairing from "blind-pairing";
@@ -11,7 +10,6 @@ import c from "compact-encoding";
 import Hyperbee from "hyperbee";
 import Hypercore from "hypercore";
 import path from "path";
-import crypto from "bare-crypto";
 import pull from "pull-stream";
 import makeDhtMultiserverPlugin, {
   type DhtMultiServerPlugin,
@@ -19,7 +17,7 @@ import makeDhtMultiserverPlugin, {
 import { Friends } from "./sbot/friends.js";
 import { Connections } from "./sbot/connections.js";
 import { callbackify } from "util";
-import { invitePurpose, type SsbPublicKey } from "./shared.js";
+import { type SsbPublicKey } from "./shared.js";
 import { InviteCodeManager } from "./invite-code-manager.js";
 
 const ssbPublicKeyCodec = c.utf8;
@@ -123,7 +121,7 @@ async function createDatabase(
 
   return new BTreeInviteDatabase<SsbPublicKey, SsbPublicKey>(
     hyperbee,
-    invitePurpose,
+    'invitedDht',
     ssbPublicKeyCodec,
     ssbPublicKeyCodec,
   );
