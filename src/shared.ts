@@ -7,3 +7,5 @@ export const makeDhtClientMultiserverAddress = (
 ) => {
   return `${dhtProtocolPrefix}:${seed.toBase64()}`;
 };
+
+export type SsbPublicKey = string;

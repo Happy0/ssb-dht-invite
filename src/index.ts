@@ -2,10 +2,8 @@ import {
   BTreeInviteDatabase,
   InviteManager,
   SharedBlindPairing,
-  type InternalOutboundInvite,
   type Invite,
   type IReadOnlyInviteDatabase,
-  type OutboundAdditionalData,
 } from "@happy0/blind-pairing-persisted";
 import BlindPairing from "blind-pairing";
 import Hyperswarm from "hyperswarm";
@@ -15,16 +13,16 @@ import Hypercore from "hypercore";
 import path from "path";
 import crypto from "bare-crypto";
 import pull from "pull-stream";
-import Pushable, { type PushableStream } from "pull-pushable";
 import makeDhtMultiserverPlugin, {
   type DhtMultiServerPlugin,
 } from "./dht-multiserver-plugin.js";
 import { Friends } from "./sbot/friends.js";
 import { Connections } from "./sbot/connections.js";
+import { callbackify } from "util";
+import { invitePurpose, type SsbPublicKey } from "./shared.js";
+import { InviteCodeManager } from "./invite-code-manager.js";
 
-export type SsbPublicKey = string;
 const ssbPublicKeyCodec = c.utf8;
-const purpose = "ssbDhtInvite";
 
 export default function create(opts: { ssbDir: string }) {
   return {
@@ -46,66 +44,53 @@ export default function create(opts: { ssbDir: string }) {
       const blindPairing = new BlindPairing(hyperswarm);
       const sharedBlindPairing = new SharedBlindPairing(blindPairing);
 
-      const inviteManager = baseDir
-        .then((dir) => createDatabase(dir))
-        .then((database) => {
-          return awaitIncomingConnections(database, connections).then((_) => {
-            const manager = new InviteManager<SsbPublicKey, SsbPublicKey>(
-              sharedBlindPairing,
-              "ssb-dht",
-              database,
-              ssbPublicKeyCodec,
-              ssbPublicKeyCodec,
-            );
+      const db = baseDir.then((dir) => createDatabase(dir));
 
-            handleInviteEvents(connections, friends, manager);
-            return manager;
-          });
+      const inviteManager = db.then((database) => {
+        return awaitIncomingConnections(database, connections).then((_) => {
+          const manager = new InviteManager<SsbPublicKey, SsbPublicKey>(
+            sharedBlindPairing,
+            "ssb-dht",
+            database,
+            ssbPublicKeyCodec,
+            ssbPublicKeyCodec,
+          );
+
+          handleInviteEvents(connections, friends, manager);
+          return manager;
         });
+      });
+
+      const inviteCodeManager = Promise.all([inviteManager, db]).then(
+        ([inviteManager, database]) =>
+          new InviteCodeManager(inviteManager, database, userPublicKey),
+      );
 
       return {
         createInvite: function (
           expiresMillisSinceEpoch: number,
           cb: (err: any, inviteCode?: string | undefined) => void,
         ) {
-          inviteManager
-            .then((manager) => {
-              const dhtReplicationKey = crypto
-                .generateKeyPair("ed25519")
-                .publicKey.export();
-              return manager.createInvite(dhtReplicationKey, {
-                count: 1,
-                expiresMillisSinceEpoch: expiresMillisSinceEpoch,
-                additionalData: userPublicKey,
-              });
-            })
-            .then((invite) => {
-              return invite.invite.toBase64();
-            })
-            .then((result) => cb(null, result))
-            .catch((err) => cb(err));
+          callbackify(async () => {
+            return (await inviteCodeManager).createInvite(
+              expiresMillisSinceEpoch,
+            );
+          })(cb);
         },
         useInvite: function (
           inviteCode: string,
-          cb: (err: any, result: boolean) => void,
+          cb: (err: any, result?: boolean) => void,
         ) {
-          const decodedInvite = Uint8Array.fromBase64(inviteCode);
-
-          const invite: Invite = {
-            invite: decodedInvite,
-            purpose: purpose,
-          };
-
-          return inviteManager
-            .then((manager) => manager.useInvite(invite, userPublicKey))
-            .then((_) => cb(null, false))
-            .catch((err) => cb(err, true));
+          callbackify(async () => {
+            return (await inviteCodeManager).useInvite(inviteCode);
+          })(cb);
         },
         getInviteStatuses: function (
-          cb: (error: any, result: Array<any>) => void,
+          cb: (error: any, result?: Array<any>) => void,
         ) {
-          // TODO
-          cb(null, []);
+          callbackify(async () => {
+            return (await inviteCodeManager).getInviteStatuses();
+          })(cb);
         },
         getDhtConnections: function () {
           // TODO
@@ -138,7 +123,7 @@ async function createDatabase(
 
   return new BTreeInviteDatabase<SsbPublicKey, SsbPublicKey>(
     hyperbee,
-    purpose,
+    invitePurpose,
     ssbPublicKeyCodec,
     ssbPublicKeyCodec,
   );
