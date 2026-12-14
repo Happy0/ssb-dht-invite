@@ -1,4 +1,5 @@
 
+import util from 'util';
 
 export class Friends {
 
@@ -9,8 +10,14 @@ export class Friends {
     }
     
     async followIfNotAlreadyFollows(publicKey: string): Promise<void> {
+        const isFollowing = util.promisify(this.stack.friends.isFollowing);
+        const follow = util.promisify(this.stack.friends.follow);
 
+        const alreadyFollows = await isFollowing(publicKey);
 
+        if (!alreadyFollows) {
+            await follow(publicKey, null);
+        }
     }
 
 }

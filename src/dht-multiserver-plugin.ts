@@ -4,14 +4,12 @@ import pull from "pull-stream";
 import Abortable from 'pull-abortable';
 import toPull from 'stream-to-pull-stream'
 import { dhtProtocolPrefix, makeDhtClientMultiserverAddress } from "./shared.js";
+import type { PushableStream } from "pull-pushable";
 
 export type DiscoveryKeyBase64 = String;
 
 export default function makeDhtMultiserverPlugin(
     hyperswarm: Hyperswarm,
-    // A live stream of DHT topics that we should listen to server connections on via the DHT. 
-    // Populated by outbound DHT invites being accepted, etc 
-    topicStream: Source<Uint8Array<ArrayBufferLike>>,
     opts?: {
         scope: string,
     },
@@ -19,6 +17,7 @@ export default function makeDhtMultiserverPlugin(
     const topics: Array<Buffer> = [];
     const name = 'dht-v2';
 
+    const topicStream: PushableStream<Uint8Array<ArrayBufferLike>> = Pushable<Uint8Array<ArrayBufferLike>>();
 
     function scope() {
         return opts?.scope || "public";
@@ -103,12 +102,23 @@ export default function makeDhtMultiserverPlugin(
         }
     }
 
+    function prepareToReceiveConnection(topic: Uint8Array<ArrayBufferLike>): void {
+        topicStream.push(topic)
+    }
+
     return {
         name: name,
         scope: scope,
         parse: parse,
         client: client,
         server: server,
-        stringify: stringify
+        stringify: stringify,
+        prepareToReceiveConnection
     }
+}
+
+export type DhtMultiServerPlugin = ReturnType<typeof makeDhtMultiserverPlugin>;
+
+function Pushable<T>(): PushableStream<Uint8Array<ArrayBufferLike>, unknown> {
+    throw new Error("Function not implemented.");
 }

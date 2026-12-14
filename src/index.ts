@@ -8,8 +8,7 @@ import path from 'path';
 import crypto from 'bare-crypto';
 import pull from 'pull-stream';
 import Pushable, { type PushableStream } from 'pull-pushable';
-import makeDhtMultiserverPlugin from './dht-multiserver-plugin.js';
-import { dhtProtocolPrefix, makeDhtClientMultiserverAddress, protocolVersion } from './shared.js';
+import makeDhtMultiserverPlugin, { type DhtMultiServerPlugin } from './dht-multiserver-plugin.js';
 import { Friends } from './sbot/friends.js';
 import { Connections } from './sbot/connections.js';
 
@@ -25,13 +24,11 @@ export default function create(opts: {
         name: "ssh-dht-v2",
         version: "1.0.0",
         init: function(stack: any) {
-            const acceptedInviteDiscoveryKeyStream: PushableStream<Uint8Array<ArrayBufferLike>> = Pushable<Uint8Array<ArrayBufferLike>>();
+            const hyperswarm = new Hyperswarm();
+            const multiServerPlugin: DhtMultiServerPlugin = initMultiserverPlugin(stack, hyperswarm);
 
             const friends = new Friends(stack);
-            const connections = new Connections(stack);
-            const hyperswarm = new Hyperswarm();
-
-            initMultiserverPlugin(stack, hyperswarm, acceptedInviteDiscoveryKeyStream);
+            const connections = new Connections(stack, multiServerPlugin);
 
             const userPublicKey = stack.id;
             const baseDir = createPluginDirIfNotExists(opts.ssbDir);
@@ -49,7 +46,7 @@ export default function create(opts: {
                     ssbPublicKeyCodec)
                 )
                 .then(manager => manager.ready().then(_ => {
-                    handleInviteEvents(stack, friends, acceptedInviteDiscoveryKeyStream, manager)
+                    handleInviteEvents(connections, friends, manager)
                     return manager
                 }));
 
@@ -144,7 +141,8 @@ function handleInviteEvents(
     return;
 }
 
-function initMultiserverPlugin(stack: any, hyperswarm: Hyperswarm, acceptedInviteDiscoveryKeyStream: PushableStream<Uint8Array<ArrayBufferLike>, unknown>) {
-    const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm, acceptedInviteDiscoveryKeyStream);
+function initMultiserverPlugin(stack: any, hyperswarm: Hyperswarm): DhtMultiServerPlugin {
+    const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm);
     stack.multiserver.transport(multiserverPlugin);
+    return multiserverPlugin;
 }
