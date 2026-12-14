@@ -9,8 +9,11 @@ import crypto from 'bare-crypto';
 import pull from 'pull-stream';
 import Pushable, { type PushableStream } from 'pull-pushable';
 import makeDhtMultiserverPlugin from './dht-multiserver-plugin.js';
+import { dhtProtocolPrefix, makeDhtClientMultiserverAddress, protocolVersion } from './shared.js';
+import { Friends } from './sbot/friends.js';
+import { Connections } from './sbot/connections.js';
 
-export type SsbPublicKey = String;
+export type SsbPublicKey = string;
 const ssbPublicKeyCodec = c.utf8;
 const purpose = 'ssbDhtInvite';
 
@@ -23,6 +26,9 @@ export default function create(opts: {
         version: "1.0.0",
         init: function(stack: any) {
             const acceptedInviteDiscoveryKeyStream: PushableStream<Uint8Array<ArrayBufferLike>> = Pushable<Uint8Array<ArrayBufferLike>>();
+
+            const friends = new Friends(stack);
+            const connections = new Connections(stack);
             const hyperswarm = new Hyperswarm();
 
             initMultiserverPlugin(stack, hyperswarm, acceptedInviteDiscoveryKeyStream);
@@ -43,7 +49,7 @@ export default function create(opts: {
                     ssbPublicKeyCodec)
                 )
                 .then(manager => manager.ready().then(_ => {
-                    handleInviteEvents(stack, acceptedInviteDiscoveryKeyStream, manager)
+                    handleInviteEvents(stack, friends, acceptedInviteDiscoveryKeyStream, manager)
                     return manager
                 }));
 
@@ -112,26 +118,30 @@ async function createDatabase(baseDir: string): Promise<BTreeInviteDatabase<SsbP
 }
 
 function handleInviteEvents(
-    stack: any,
-    p: PushableStream<Uint8Array<ArrayBufferLike>>,
+    connections: Connections,
+    friends: Friends,
     inviteManager: InviteManager<SsbPublicKey, SsbPublicKey>): void {
     const eventEmitter = inviteManager.events;
 
     eventEmitter.on('inviteAccepted', (invite, inviteeSsbKey) => {
-        const dhtKey = invite.key;
-
+        const dhtTopic = invite.key;
+        friends.followIfNotAlreadyFollows(inviteeSsbKey)
+            .then(_ => connections.prepareToReceiveConnection(dhtTopic)
+            ).catch((err) => {
+                console.log(err)
+            })
 
     });
 
-    eventEmitter.on('inviteConfirmed', (invite, dhtKey, inviterSsbKey) => {
-
+    eventEmitter.on('inviteConfirmed', (_invite, dhtTopic, inviterSsbKey) => {
+        friends
+            .followIfNotAlreadyFollows(inviterSsbKey)
+            .then((_) => {
+               connections.addConnection(dhtTopic) 
+            });
     });
 
     return;
-}
-
-function getPublicKey(stack: any): Promise<string> {
-    return Promise.resolve(stack.id);
 }
 
 function initMultiserverPlugin(stack: any, hyperswarm: Hyperswarm, acceptedInviteDiscoveryKeyStream: PushableStream<Uint8Array<ArrayBufferLike>, unknown>) {

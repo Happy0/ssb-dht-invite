@@ -3,22 +3,22 @@ import type { Source } from "pull-stream";
 import pull from "pull-stream";
 import Abortable from 'pull-abortable';
 import toPull from 'stream-to-pull-stream'
+import { dhtProtocolPrefix, makeDhtClientMultiserverAddress } from "./shared.js";
 
 export type DiscoveryKeyBase64 = String;
 
 export default function makeDhtMultiserverPlugin(
     hyperswarm: Hyperswarm,
-    // A live stream of discovery keys that we should listen to server connections on via the DHT. 
+    // A live stream of DHT topics that we should listen to server connections on via the DHT. 
     // Populated by outbound DHT invites being accepted, etc 
-    discoveryKeyStream: Source<Uint8Array<ArrayBufferLike>>,
+    topicStream: Source<Uint8Array<ArrayBufferLike>>,
     opts?: {
         scope: string,
-        version: number | undefined
-    }) {
-    const version = opts?.version || '2';
+    },
+    ) {
     const topics: Array<Buffer> = [];
     const name = 'dht-v2';
-    const dhtProtocolPrefix: string = `v${version}_dht`;
+
 
     function scope() {
         return opts?.scope || "public";
@@ -44,6 +44,10 @@ export default function makeDhtMultiserverPlugin(
         const topic = clientOpts.topic;
 
         const connectionHandler = (conn: any, peerInfo: any) => {
+            if (!peerInfo.client) {
+                return;
+            }
+
             const isForTopic = peerInfo.topics.some((subscribedTopic: any) => subscribedTopic.equals(topic));
 
             if (isForTopic) {
@@ -55,7 +59,6 @@ export default function makeDhtMultiserverPlugin(
         }
 
         hyperswarm.on('connection', connectionHandler);
-
         hyperswarm.join(Buffer.from(topic), {server: false, client: true});
     };
 
@@ -77,7 +80,7 @@ export default function makeDhtMultiserverPlugin(
 
         const aborter = Abortable();
 
-        pull(discoveryKeyStream, aborter, pull.drain((discoveryKey: Uint8Array<ArrayBufferLike>) => {
+        pull(topicStream, aborter, pull.drain((discoveryKey: Uint8Array<ArrayBufferLike>) => {
             const topic = Buffer.from(discoveryKey);
             topics.push(topic);
             hyperswarm.join(topic, {server: true, client: false})
@@ -96,9 +99,7 @@ export default function makeDhtMultiserverPlugin(
         if (s !== scope()) {
             return;
         } else {
-            // TODO: should we return _all_ the server connection strings
-
-            return topics.map(topic => `${dhtProtocolPrefix}:${topic.toBase64()}`).join(";");
+            return topics.map(topic => makeDhtClientMultiserverAddress(topic)  ).join(";");
         }
     }
 
@@ -110,5 +111,4 @@ export default function makeDhtMultiserverPlugin(
         server: server,
         stringify: stringify
     }
-
 }
