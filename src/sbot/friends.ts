@@ -1,23 +1,20 @@
-
-import util from 'util';
+import util from "util";
 
 export class Friends {
+  stack: any;
 
-    stack: any;
+  constructor(stack: any) {
+    this.stack = stack;
+  }
 
-    constructor(stack: any) {
-        this.stack = stack;
+  async followIfNotAlreadyFollows(publicKey: string): Promise<void> {
+    const isFollowing = util.promisify(this.stack.friends.isFollowing);
+    const follow = util.promisify(this.stack.friends.follow);
+
+    const alreadyFollows = await isFollowing(publicKey);
+
+    if (!alreadyFollows) {
+      await follow(publicKey, null);
     }
-    
-    async followIfNotAlreadyFollows(publicKey: string): Promise<void> {
-        const isFollowing = util.promisify(this.stack.friends.isFollowing);
-        const follow = util.promisify(this.stack.friends.follow);
-
-        const alreadyFollows = await isFollowing(publicKey);
-
-        if (!alreadyFollows) {
-            await follow(publicKey, null);
-        }
-    }
-
+  }
 }
