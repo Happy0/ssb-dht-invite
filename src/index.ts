@@ -10,7 +10,6 @@ import c from "compact-encoding";
 import Hyperbee from "hyperbee";
 import Hypercore from "hypercore";
 import path from "path";
-import pull from "pull-stream";
 import makeDhtMultiserverPlugin, {
   type DhtMultiServerPlugin,
 } from "./dht-multiserver-plugin.js";
@@ -92,9 +91,8 @@ export default function create(opts: { ssbDir: string }) {
             return (await inviteCodeManager).getInviteStatuses();
           })(cb);
         },
-        getDhtConnections: function () {
-          // TODO
-          return pull.empty();
+        getLiveDhtConnections: function () {
+          return connections.getLiveDhtConnections();
         },
       };
     },
@@ -102,7 +100,7 @@ export default function create(opts: { ssbDir: string }) {
       createInvite: "async",
       useInvite: "async",
       getInviteStatuses: "async",
-      getDhtConnections: "source",
+      getLiveDhtConnections: "source",
     },
   };
 }

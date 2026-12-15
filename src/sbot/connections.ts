@@ -1,8 +1,15 @@
+import type { Source } from "pull-stream";
 import type { DhtMultiServerPlugin } from "../dht-multiserver-plugin.js";
 import {
   dhtProtocolPrefix,
   makeDhtClientMultiserverAddress,
 } from "../shared.js";
+
+import pull from 'pull-stream';
+
+export type ActiveDhtConnection = {
+  ident: string
+}
 
 export class Connections {
   stack: any;
@@ -35,4 +42,19 @@ export class Connections {
       });
     });
   }
+
+  getLiveDhtConnections(): Source<Array<ActiveDhtConnection>> {
+    return pull(
+      this.stack.conn().liveEntries(),
+      pull.map((entries: Array<[any, any]>) => {
+        return entries.filter(([address, data]) => isDhtAddress(address)).map(([_address, _data]) => ({ident: _data.key}))
+      })
+    )
+  }
+
 }
+
+function isDhtAddress(address: any): unknown {
+  return address.startsWith(dhtProtocolPrefix)
+}
+
