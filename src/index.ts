@@ -66,12 +66,14 @@ export default function create(opts: { ssbDir: string }) {
 
       return {
         createInvite: function (
+          note: string | null,
           expiresMillisSinceEpoch: number,
           cb: (err: any, inviteCode?: string | undefined) => void,
         ) {
           callbackify(async () => {
             return (await inviteCodeManager).createInvite(
               expiresMillisSinceEpoch,
+              note
             );
           })(cb);
         },

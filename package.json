@@ -10,7 +10,7 @@
     "prettier": "prettier --write ."
   },
   "dependencies": {
-    "@happy0/blind-pairing-persisted": "^0.0.1-beta",
+    "@happy0/blind-pairing-persisted": "^0.0.4-beta",
     "blind-pairing": "^2.3.1",
     "pull-abortable": "^4.1.1",
     "pull-pushable": "^2.2.0",
