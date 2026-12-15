@@ -4,5 +4,5 @@ declare module "pull-pushable" {
     push(data: T): void;
   }
 
-  export default function pullPushable<T>(): Pushable<T>;
+  export default function pullPushable<T>(): PushableStream<T>;
 }

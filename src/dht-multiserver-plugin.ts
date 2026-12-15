@@ -7,7 +7,7 @@ import {
   dhtProtocolPrefix,
   makeDhtClientMultiserverAddress,
 } from "./shared.js";
-import type { PushableStream } from "pull-pushable";
+import Pushable from "pull-pushable";
 
 export type DiscoveryKeyBase64 = String;
 
@@ -20,7 +20,7 @@ export default function makeDhtMultiserverPlugin(
   const topics: Array<Buffer> = [];
   const name = "dht-v2";
 
-  const topicStream: PushableStream<Uint8Array<ArrayBufferLike>> =
+  const topicStream =
     Pushable<Uint8Array<ArrayBufferLike>>();
 
   function scope() {
@@ -140,7 +140,3 @@ export default function makeDhtMultiserverPlugin(
 }
 
 export type DhtMultiServerPlugin = ReturnType<typeof makeDhtMultiserverPlugin>;
-
-function Pushable<T>(): PushableStream<Uint8Array<ArrayBufferLike>, unknown> {
-  throw new Error("Function not implemented.");
-}
