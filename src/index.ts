@@ -158,7 +158,10 @@ function initMultiserverPlugin(
   hyperswarm: Hyperswarm,
 ): DhtMultiServerPlugin {
   const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm);
-  stack.multiserver.transport(multiserverPlugin);
+  stack.multiserver.transport({
+    name: 'dht-v2',
+    create:() => multiserverPlugin
+  });
   return multiserverPlugin;
 }
 
