@@ -18,14 +18,16 @@ import { Connections } from "./sbot/connections.js";
 import { callbackify } from "util";
 import { type SsbPublicKey } from "./shared.js";
 import { InviteCodeManager } from "./invite-code-manager.js";
+import fs from 'fs';
 
 const ssbPublicKeyCodec = c.utf8;
 
-export default function create(opts: { ssbDir: string }) {
+export default function initDht() {
   return {
     name: "ssh-dht-v2",
     version: "1.0.0",
     init: function (stack: any) {
+
       const hyperswarm = new Hyperswarm();
       const multiServerPlugin: DhtMultiServerPlugin = initMultiserverPlugin(
         stack,
@@ -36,7 +38,7 @@ export default function create(opts: { ssbDir: string }) {
       const connections = new Connections(stack, multiServerPlugin);
 
       const userPublicKey = stack.id;
-      const baseDir = createPluginDirIfNotExists(opts.ssbDir);
+      const baseDir = createPluginDirIfNotExists(stack.config.path);
 
       const blindPairing = new BlindPairing(hyperswarm);
       const sharedBlindPairing = new SharedBlindPairing(blindPairing);
@@ -106,7 +108,16 @@ export default function create(opts: { ssbDir: string }) {
 }
 
 async function createPluginDirIfNotExists(ssbDir: string): Promise<string> {
-  throw new Error("wip");
+  console.log("hihi")
+  const targetPath = path.join(ssbDir, "dhtPlugin");
+  return fs.promises.mkdir(targetPath).then((_) => ssbDir).catch((e) => {
+    if (e.code === 'EEXIST') {
+      return targetPath
+    } else {
+      console.error(e);
+      throw e;
+    }
+  })
 }
 
 async function createDatabase(
