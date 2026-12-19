@@ -24,7 +24,7 @@ const ssbPublicKeyCodec = c.utf8;
 
 export default function initDht() {
   return {
-    name: "ssh-dht-v2",
+    name: "ssb-dht-v2",
     version: "1.0.0",
     init: function (stack: any) {
 
