@@ -108,7 +108,6 @@ export default function initDht() {
 }
 
 async function createPluginDirIfNotExists(ssbDir: string): Promise<string> {
-  console.log("hihi")
   const targetPath = path.join(ssbDir, "dhtPlugin");
   return fs.promises.mkdir(targetPath).then((_) => ssbDir).catch((e) => {
     if (e.code === 'EEXIST') {

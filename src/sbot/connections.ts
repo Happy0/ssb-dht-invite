@@ -15,12 +15,13 @@ export class Connections {
   stack: any;
   dhtMultiserverPlugin: DhtMultiServerPlugin;
 
-  constructor(dhtMultiserverPlugin: DhtMultiServerPlugin, stack: any) {
+  constructor(stack: any, dhtMultiserverPlugin: DhtMultiServerPlugin) {
     this.stack = stack;
     this.dhtMultiserverPlugin = dhtMultiserverPlugin;
   }
 
   prepareToReceiveConnection(topic: Uint8Array): void {
+    console.log(this.dhtMultiserverPlugin);
     this.dhtMultiserverPlugin.prepareToReceiveConnection(topic);
   }
 
