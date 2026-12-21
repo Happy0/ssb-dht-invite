@@ -4,11 +4,11 @@ export const dhtProtocolPrefix = `dht`;
 
 export const makeDhtClientMultiserverAddress = (
   seed: Buffer<ArrayBufferLike>,
-  inviterSsbKey: string
+  inviterSsbKey: string,
 ) => {
   const key = inviterSsbKey.slice(1, 45);
 
-  return `${dhtProtocolPrefix}:${Buffer.from(seed).toString('base64')}~shs:${key}`;
+  return `${dhtProtocolPrefix}:${Buffer.from(seed).toString("base64")}~shs:${key}`;
 };
 
 export type SsbPublicKey = string;

@@ -1,25 +1,22 @@
 const DhtInvite = require("../dist/index").default;
 const util = require("node:util");
-const ssbKeys = require('ssb-keys');
+const ssbKeys = require("ssb-keys");
 const Path = require("path");
 
 describe("End to end test", { timeout: 120000 }, () => {
-
   const plugin = DhtInvite({});
 
   const createSsbServer = require("ssb-server")
     //.use(require("ssb-db"))
-    .use(require('ssb-replicate'))
+    .use(require("ssb-replicate"))
     .use(require("ssb-friends"))
     .use(require("ssb-conn"))
     .use(plugin);
 
   test("e2e test", { timeout: 120000 }, async () => {
-    const alicePath = `/tmp/${crypto.randomUUID()}`
+    const alicePath = `/tmp/${crypto.randomUUID()}`;
 
-    const keysAlice = ssbKeys.loadOrCreateSync(
-      Path.join(alicePath, "secret"),
-    );
+    const keysAlice = ssbKeys.loadOrCreateSync(Path.join(alicePath, "secret"));
 
     const alice = createSsbServer({
       keys: keysAlice,
@@ -36,14 +33,12 @@ describe("End to end test", { timeout: 120000 }, () => {
       },
     });
 
-    const bobPath = `/tmp/${crypto.randomUUID()}`
+    const bobPath = `/tmp/${crypto.randomUUID()}`;
 
-    const keysBob = ssbKeys.loadOrCreateSync(
-      Path.join(bobPath, "secret"),
-    );
-    
+    const keysBob = ssbKeys.loadOrCreateSync(Path.join(bobPath, "secret"));
+
     const bob = createSsbServer({
-      key: keysBob,
+      keys: keysBob,
       local: false,
       path: bobPath,
       port: 8010,

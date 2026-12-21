@@ -4,13 +4,13 @@ import type {
   IReadOnlyInviteDatabase,
 } from "@happy0/blind-pairing-persisted";
 import { type SsbPublicKey } from "./shared.js";
-import crypto from 'crypto';
+import crypto from "crypto";
 
 type InviteStatus = {
-    note: string | null,
-    expiresMillisSinceEpoch: number,
-    inviteCode: string,
-    used: boolean 
+  note: string | null;
+  expiresMillisSinceEpoch: number;
+  inviteCode: string;
+  used: boolean;
 };
 
 export class InviteCodeManager {
@@ -28,7 +28,10 @@ export class InviteCodeManager {
     this.userPublicKey = userPublicKey;
   }
 
-  async createInvite(expiresMillisSinceEpoch: number, note: string | null): Promise<string> {
+  async createInvite(
+    expiresMillisSinceEpoch: number,
+    note: string | null,
+  ): Promise<string> {
     const meetAtTopic = crypto.randomBytes(32);
 
     const invite = await this.inviteManager.createInvite(meetAtTopic, {
@@ -37,16 +40,16 @@ export class InviteCodeManager {
       expiresMillisSinceEpoch: expiresMillisSinceEpoch,
       additionalData: this.userPublicKey,
     });
-    return Buffer.from(invite.invite).toString('base64');
+    return Buffer.from(invite.invite).toString("base64");
   }
 
   async useInvite(inviteCode: string): Promise<boolean> {
-    const buf = Buffer.from(inviteCode, 'base64')
+    const buf = Buffer.from(inviteCode, "base64");
     const decodedInvite = Uint8Array.from(buf);
 
     const invite: Invite = {
       invite: decodedInvite,
-      purpose: 'invitedDht',
+      purpose: "invitedDht",
     };
 
     await this.inviteManager.useInvite(invite, this.userPublicKey);
@@ -58,15 +61,15 @@ export class InviteCodeManager {
     const result: Array<InviteStatus> = [];
 
     for await (const invite of this.database.getAllOutbound()) {
+      const status: InviteStatus = {
+        expiresMillisSinceEpoch:
+          invite.expiresMillisSinceEpoch || 2147483647 * 1000,
+        used: invite.remaining === 0,
+        inviteCode: invite.invite.toBase64(),
+        note: invite.note,
+      };
 
-        const status: InviteStatus = {
-            expiresMillisSinceEpoch: invite.expiresMillisSinceEpoch || (2147483647 * 1000),
-            used: invite.remaining === 0,
-            inviteCode: invite.invite.toBase64(),
-            note: invite.note
-        }
-
-        result.push(status)
+      result.push(status);
     }
 
     return result;

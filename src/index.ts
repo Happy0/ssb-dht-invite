@@ -18,22 +18,23 @@ import { Connections } from "./sbot/connections.js";
 import { callbackify } from "util";
 import { type SsbPublicKey } from "./shared.js";
 import { InviteCodeManager } from "./invite-code-manager.js";
-import fs from 'fs';
+import fs from "fs";
 
 const ssbPublicKeyCodec = c.utf8;
 
 export default function initDht(opts: {
-  hyperswarm: Hyperswarm | undefined
+  connectionHyperswarm: Hyperswarm | undefined;
+  inviteHyperswarm: Hyperswarm | undefined;
 }) {
   return {
     name: "ssb-dht-v2",
     version: "1.0.0",
     init: function (stack: any) {
-
-      const hyperswarm = opts.hyperswarm || new Hyperswarm();
+      const connectionHyperswarm =
+        opts.connectionHyperswarm || new Hyperswarm();
       const multiServerPlugin: DhtMultiServerPlugin = initMultiserverPlugin(
         stack,
-        hyperswarm,
+        connectionHyperswarm,
       );
 
       const friends = new Friends(stack);
@@ -42,7 +43,8 @@ export default function initDht(opts: {
       const userPublicKey = stack.id;
       const baseDir = createPluginDirIfNotExists(stack.config.path);
 
-      const blindPairing = new BlindPairing(hyperswarm);
+      const pairingHyperswarm = opts.inviteHyperswarm || new Hyperswarm();
+      const blindPairing = new BlindPairing(pairingHyperswarm);
       const sharedBlindPairing = new SharedBlindPairing(blindPairing);
 
       const db = baseDir.then((dir) => createDatabase(dir));
@@ -76,7 +78,7 @@ export default function initDht(opts: {
           callbackify(async () => {
             return (await inviteCodeManager).createInvite(
               expiresMillisSinceEpoch,
-              note
+              note,
             );
           })(cb);
         },
@@ -111,14 +113,17 @@ export default function initDht(opts: {
 
 async function createPluginDirIfNotExists(ssbDir: string): Promise<string> {
   const targetPath = path.join(ssbDir, "dhtPlugin");
-  return fs.promises.mkdir(targetPath).then((_) => ssbDir).catch((e) => {
-    if (e.code === 'EEXIST') {
-      return targetPath
-    } else {
-      console.error(e);
-      throw e;
-    }
-  })
+  return fs.promises
+    .mkdir(targetPath)
+    .then((_) => ssbDir)
+    .catch((e) => {
+      if (e.code === "EEXIST") {
+        return targetPath;
+      } else {
+        console.error(e);
+        throw e;
+      }
+    });
 }
 
 async function createDatabase(
@@ -133,7 +138,7 @@ async function createDatabase(
 
   return new BTreeInviteDatabase<SsbPublicKey, SsbPublicKey>(
     hyperbee,
-    'invitedDht',
+    "invitedDht",
     ssbPublicKeyCodec,
     ssbPublicKeyCodec,
   );
@@ -147,23 +152,22 @@ function handleInviteEvents(
   const eventEmitter = inviteManager.events;
 
   eventEmitter.on("inviteAccepted", (invite, inviteeSsbKey) => {
-    console.log("Invite accepted!");
-
     const dhtTopic = invite.key;
     friends
       .followIfNotAlreadyFollows(inviteeSsbKey)
       .then((_) => connections.prepareToReceiveConnection(dhtTopic))
       .catch((err) => {
-        console.log(err);
+        console.error(err);
       });
   });
 
   eventEmitter.on("inviteConfirmed", (_invite, dhtTopic, inviterSsbKey) => {
-    console.log("Invite confirmed!");
-
-    friends.followIfNotAlreadyFollows(inviterSsbKey).then((_) => {
-      connections.addConnection(dhtTopic, inviterSsbKey);
-    }).catch(err => console.error(err));
+    friends
+      .followIfNotAlreadyFollows(inviterSsbKey)
+      .then((_) => {
+        connections.addConnection(dhtTopic, inviterSsbKey);
+      })
+      .catch((err) => console.error(err));
   });
 
   return;
@@ -175,8 +179,8 @@ function initMultiserverPlugin(
 ): DhtMultiServerPlugin {
   const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm);
   stack.multiserver.transport({
-    name: 'dht',
-    create:() => multiserverPlugin
+    name: "dht",
+    create: () => multiserverPlugin,
   });
   return multiserverPlugin;
 }

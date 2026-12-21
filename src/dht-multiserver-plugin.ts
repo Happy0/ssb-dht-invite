@@ -8,6 +8,7 @@ import {
   makeDhtClientMultiserverAddress,
 } from "./shared.js";
 import Pushable from "pull-pushable";
+import { clearInterval } from "timers";
 
 export type DiscoveryKeyBase64 = String;
 
@@ -20,8 +21,7 @@ export default function makeDhtMultiserverPlugin(
   const topics: Array<Buffer> = [];
   const name = "dht-v2";
 
-  const topicStream =
-    Pushable<Uint8Array<ArrayBufferLike>>();
+  const topicStream = Pushable<Uint8Array<ArrayBufferLike>>();
 
   function scope() {
     return opts?.scope || "public";
@@ -36,7 +36,7 @@ export default function makeDhtMultiserverPlugin(
       parts[1] &&
       typeof parts[1] === "string"
     ) {
-      const buf = Buffer.from(parts[1], 'base64');
+      const buf = Buffer.from(parts[1], "base64");
       const topic = Uint8Array.from(buf);
 
       return {
@@ -56,32 +56,39 @@ export default function makeDhtMultiserverPlugin(
     const topic = clientOpts.topic;
 
     const connectionHandler = (conn: any, peerInfo: any) => {
-      console.log("conn 1")
       if (!peerInfo.client) {
         return;
       }
 
-      console.log("conn 2")
       const isForTopic = peerInfo.topics.some((subscribedTopic: any) =>
         subscribedTopic.equals(topic),
       );
 
       if (isForTopic) {
+        clearInterval(retry);
+        hyperswarm.removeListener("connection", connectionHandler);
+
         const stream = toPull(conn);
         cb(null, stream);
-
-        hyperswarm.removeListener("on", connectionHandler);
       }
     };
 
     hyperswarm.on("connection", connectionHandler);
     const topicBuf = Buffer.from(topic);
-    const y = hyperswarm.join(topicBuf, { server: false, client: true });
 
-    y.flushed()
+    const swarmTopic = hyperswarm.join(topicBuf, {
+      server: false,
+      client: true,
+    });
 
-    console.log("Joined! " + topicBuf.toString('base64'))
-
+    let retryCount = 0;
+    const retry = setInterval(() => {
+      (swarmTopic as any).refresh().catch(() => {});
+      retryCount = retryCount + 1;
+      if (retryCount === 5) {
+        clearInterval(retry);
+      }
+    }, 5_000);
   }
 
   function server(
@@ -95,7 +102,6 @@ export default function makeDhtMultiserverPlugin(
 
       const stream = toPull(conn);
       onConnection(stream);
-      console.log("server on connection success")
     });
 
     const aborter = Abortable();
@@ -106,11 +112,8 @@ export default function makeDhtMultiserverPlugin(
       pull.drain((discoveryKey: Uint8Array<ArrayBufferLike>) => {
         const topic = Buffer.from(discoveryKey);
         topics.push(topic);
-        const x = hyperswarm.join(topic, { server: true, client: false });
 
-        x.flushed()
-
-            console.log("Server joined! " + topic.toString('base64'))
+        hyperswarm.join(topic, { server: true, client: false });
       }),
     );
 

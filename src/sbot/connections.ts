@@ -5,11 +5,11 @@ import {
   makeDhtClientMultiserverAddress,
 } from "../shared.js";
 
-import pull from 'pull-stream';
+import pull from "pull-stream";
 
 export type ActiveDhtConnection = {
-  ident: string
-}
+  ident: string;
+};
 
 export class Connections {
   stack: any;
@@ -21,31 +21,33 @@ export class Connections {
   }
 
   prepareToReceiveConnection(topic: Uint8Array): void {
-    console.log(this.dhtMultiserverPlugin);
     this.dhtMultiserverPlugin.prepareToReceiveConnection(topic);
   }
 
-  addConnection(topic: Uint8Array<ArrayBufferLike>, inviterSsbKey: string): Promise<void> {
+  addConnection(
+    topic: Uint8Array<ArrayBufferLike>,
+    inviterSsbKey: string,
+  ): Promise<void> {
     return new Promise((resolve, reject) => {
       const extraData = {
         type: dhtProtocolPrefix,
       };
 
-      console.log("Adding connection!")
-
-      const address = makeDhtClientMultiserverAddress(Buffer.from(topic), inviterSsbKey);
-      console.log(address);
+      const address = makeDhtClientMultiserverAddress(
+        Buffer.from(topic),
+        inviterSsbKey,
+      );
 
       this.stack.conn.remember(address, extraData, (err: any) => {
-        console.error(err)
+        console.error(err);
       });
 
       this.stack.conn.connect(address, extraData, (err: any, result: any) => {
         if (err) {
-          console.log(err)
+          console.error(err);
           reject(err);
         } else {
-          console.log(result)
+          console.log(result);
           resolve(result);
         }
       });
@@ -56,14 +58,14 @@ export class Connections {
     return pull(
       this.stack.conn().liveEntries(),
       pull.map((entries: Array<[any, any]>) => {
-        return entries.filter(([address, data]) => isDhtAddress(address)).map(([_address, _data]) => ({ident: _data.key}))
-      })
-    )
+        return entries
+          .filter(([address, data]) => isDhtAddress(address))
+          .map(([_address, _data]) => ({ ident: _data.key }));
+      }),
+    );
   }
-
 }
 
 function isDhtAddress(address: any): unknown {
-  return address.startsWith(dhtProtocolPrefix)
+  return address.startsWith(dhtProtocolPrefix);
 }
-
