@@ -73,6 +73,7 @@ export class ClientConnection {
         (swarmTopic as any).refresh();
         if (this.connected) {
           clearInterval(retry);
+          resolve();
         } else if (retryCount === this.opts.attempts) {
             reject(new Error("connection timed out"))
             clearInterval(retry)
