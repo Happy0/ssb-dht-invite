@@ -19,7 +19,11 @@ export class ClientConnection {
     this.opts = opts;
   }
 
-  static connect(hyperswarm: Hyperswarm, topic: Buffer, opts: { attempts: number; intervalBetweenRetryMillis: number }) {
+  static connect(
+    hyperswarm: Hyperswarm,
+    topic: Buffer,
+    opts: { attempts: number; intervalBetweenRetryMillis: number },
+  ) {
     return new ClientConnection(hyperswarm, topic, opts).getConnection();
   }
 
@@ -55,9 +59,11 @@ export class ClientConnection {
       // Reject the promise if we don't connect successfully with our retry
       // policy
       this.connectOrTimeout(swarmTopic).catch((timeoutErr) => {
-        swarmTopic.destroy();
-        this.hyperswarm.removeListener('connection', connectionHandler);
-        reject(timeoutErr)
+        if (!this.connected) {
+          swarmTopic.destroy();
+          this.hyperswarm.removeListener("connection", connectionHandler);
+          reject(timeoutErr);
+        }
       });
     });
 
@@ -75,8 +81,8 @@ export class ClientConnection {
           clearInterval(retry);
           resolve();
         } else if (retryCount === this.opts.attempts) {
-            reject(new Error("connection timed out"))
-            clearInterval(retry)
+          reject(new Error("connection timed out"));
+          clearInterval(retry);
         }
 
         retryCount = retryCount + 1;
