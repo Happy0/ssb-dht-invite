@@ -47,7 +47,6 @@ export class Connections {
           console.error(err);
           reject(err);
         } else {
-          console.log("dsfdf")
           resolve(result);
         }
       });

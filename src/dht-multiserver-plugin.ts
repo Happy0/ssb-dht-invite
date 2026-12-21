@@ -9,6 +9,7 @@ import {
 } from "./shared.js";
 import Pushable from "pull-pushable";
 import { clearInterval } from "timers";
+import { ClientConnection } from "./swarm/client-connection.js";
 
 export type DiscoveryKeyBase64 = String;
 
@@ -52,46 +53,13 @@ export default function makeDhtMultiserverPlugin(
     x: any,
     cb: (err: any | undefined, result: any) => void,
   ): void {
-    var clientOpts = typeof x === "string" ? parse(x) : x;
+    const clientOpts = typeof x === "string" ? parse(x) : x;
     const topic = clientOpts.topic;
     const topicBuf = Buffer.from(topic);
-
-    const connectionHandler = (conn: any, peerInfo: any) => {
-      if (!peerInfo.client) {
-        return;
-      }
-
-      const isForTopic = peerInfo.topics.some((subscribedTopic: any) =>
-        subscribedTopic.equals(topic),
-      );
-
-      if (isForTopic) {
-        clearInterval(retry);
-        hyperswarm.removeListener("connection", connectionHandler);
-
-        cb(null, toDuplex(conn, Buffer.from(topic).toString("base64")));
-
-        // Leave the topic so that reconnections are handled by ssb's scheduler rather
-        // the hyperswarm instance since the 'client' callback is meant to be 'fire once'
-        hyperswarm.leave(topicBuf);
-      }
-    };
-
-    hyperswarm.on("connection", connectionHandler);
-
-    const swarmTopic = hyperswarm.join(topicBuf, {
-      server: false,
-      client: true,
-    });
-
-    let retryCount = 0;
-    const retry = setInterval(() => {
-      (swarmTopic as any).refresh().catch(() => {});
-      retryCount = retryCount + 1;
-      if (retryCount === 5) {
-        clearInterval(retry);
-      }
-    }, 5_000);
+    
+    ClientConnection.connect(hyperswarm, topicBuf, {attempts: 5, intervalBetweenRetryMillis: 5_000})
+      .then(connection => cb(null, connection))
+      .catch(err => cb(err, null))
   }
 
   function server(
