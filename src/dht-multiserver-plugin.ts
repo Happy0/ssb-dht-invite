@@ -68,8 +68,7 @@ export default function makeDhtMultiserverPlugin(
         clearInterval(retry);
         hyperswarm.removeListener("connection", connectionHandler);
 
-        const stream = toPull(conn);
-        cb(null, stream);
+        cb(null, toDuplex(conn, Buffer.from(topic).toBase64()));
       }
     };
 
@@ -100,8 +99,7 @@ export default function makeDhtMultiserverPlugin(
         return;
       }
 
-      const stream = toPull(conn);
-      onConnection(stream);
+      onConnection(toDuplex(conn, "[server]"));
     });
 
     const aborter = Abortable();
@@ -153,4 +151,10 @@ export default function makeDhtMultiserverPlugin(
   };
 }
 
-export type DhtMultiServerPlugin = ReturnType<typeof makeDhtMultiserverPlugin>;
+function toDuplex(conn: any, address :string) {
+  const stream: any = toPull.duplex(conn);
+  stream.address = `${dhtProtocolPrefix}:${address}`;
+  return stream;
+}
+
+export type DhtMultiServerPlugin =ReturnType<typeof makeDhtMultiserverPlugin>;
