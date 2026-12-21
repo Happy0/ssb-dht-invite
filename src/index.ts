@@ -22,13 +22,15 @@ import fs from 'fs';
 
 const ssbPublicKeyCodec = c.utf8;
 
-export default function initDht() {
+export default function initDht(opts: {
+  hyperswarm: Hyperswarm | undefined
+}) {
   return {
     name: "ssb-dht-v2",
     version: "1.0.0",
     init: function (stack: any) {
 
-      const hyperswarm = new Hyperswarm();
+      const hyperswarm = opts.hyperswarm || new Hyperswarm();
       const multiServerPlugin: DhtMultiServerPlugin = initMultiserverPlugin(
         stack,
         hyperswarm,
@@ -145,6 +147,8 @@ function handleInviteEvents(
   const eventEmitter = inviteManager.events;
 
   eventEmitter.on("inviteAccepted", (invite, inviteeSsbKey) => {
+    console.log("Invite accepted!");
+
     const dhtTopic = invite.key;
     friends
       .followIfNotAlreadyFollows(inviteeSsbKey)
@@ -155,9 +159,11 @@ function handleInviteEvents(
   });
 
   eventEmitter.on("inviteConfirmed", (_invite, dhtTopic, inviterSsbKey) => {
+    console.log("Invite confirmed!");
+
     friends.followIfNotAlreadyFollows(inviterSsbKey).then((_) => {
-      connections.addConnection(dhtTopic);
-    });
+      connections.addConnection(dhtTopic, inviterSsbKey);
+    }).catch(err => console.error(err));
   });
 
   return;
@@ -169,7 +175,7 @@ function initMultiserverPlugin(
 ): DhtMultiServerPlugin {
   const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm);
   stack.multiserver.transport({
-    name: 'dht-v2',
+    name: 'dht',
     create:() => multiserverPlugin
   });
   return multiserverPlugin;

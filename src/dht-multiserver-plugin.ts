@@ -36,7 +36,8 @@ export default function makeDhtMultiserverPlugin(
       parts[1] &&
       typeof parts[1] === "string"
     ) {
-      const topic = Uint8Array.fromBase64(parts[1]);
+      const buf = Buffer.from(parts[1], 'base64');
+      const topic = Uint8Array.from(buf);
 
       return {
         protocol: name,
@@ -55,10 +56,12 @@ export default function makeDhtMultiserverPlugin(
     const topic = clientOpts.topic;
 
     const connectionHandler = (conn: any, peerInfo: any) => {
+      console.log("conn 1")
       if (!peerInfo.client) {
         return;
       }
 
+      console.log("conn 2")
       const isForTopic = peerInfo.topics.some((subscribedTopic: any) =>
         subscribedTopic.equals(topic),
       );
@@ -72,13 +75,18 @@ export default function makeDhtMultiserverPlugin(
     };
 
     hyperswarm.on("connection", connectionHandler);
-    hyperswarm.join(Buffer.from(topic), { server: false, client: true });
+    const topicBuf = Buffer.from(topic);
+    const y = hyperswarm.join(topicBuf, { server: false, client: true });
+
+    y.flushed()
+
+    console.log("Joined! " + topicBuf.toString('base64'))
+
   }
 
   function server(
     onConnection: (duplexStream: any) => void,
     _errorCb: (err: any, result: any) => void,
-    startedCb: (err: any, result: any) => void,
   ) {
     hyperswarm.on("connection", (conn: any, peerInfo: any) => {
       if (peerInfo.client) {
@@ -87,9 +95,8 @@ export default function makeDhtMultiserverPlugin(
 
       const stream = toPull(conn);
       onConnection(stream);
+      console.log("server on connection success")
     });
-
-    startedCb(null, true);
 
     const aborter = Abortable();
 
@@ -99,7 +106,11 @@ export default function makeDhtMultiserverPlugin(
       pull.drain((discoveryKey: Uint8Array<ArrayBufferLike>) => {
         const topic = Buffer.from(discoveryKey);
         topics.push(topic);
-        hyperswarm.join(topic, { server: true, client: false });
+        const x = hyperswarm.join(topic, { server: true, client: false });
+
+        x.flushed()
+
+            console.log("Server joined! " + topic.toString('base64'))
       }),
     );
 
@@ -117,7 +128,7 @@ export default function makeDhtMultiserverPlugin(
       return;
     } else {
       return topics
-        .map((topic) => makeDhtClientMultiserverAddress(topic))
+        .map((topic) => makeDhtClientMultiserverAddress(topic, ""))
         .join(";");
     }
   }

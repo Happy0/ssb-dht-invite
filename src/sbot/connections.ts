@@ -25,19 +25,27 @@ export class Connections {
     this.dhtMultiserverPlugin.prepareToReceiveConnection(topic);
   }
 
-  addConnection(topic: Uint8Array<ArrayBufferLike>): Promise<void> {
+  addConnection(topic: Uint8Array<ArrayBufferLike>, inviterSsbKey: string): Promise<void> {
     return new Promise((resolve, reject) => {
       const extraData = {
         type: dhtProtocolPrefix,
       };
 
-      const address = makeDhtClientMultiserverAddress(Buffer.from(topic));
-      this.stack.conn.remember(address, extraData);
+      console.log("Adding connection!")
+
+      const address = makeDhtClientMultiserverAddress(Buffer.from(topic), inviterSsbKey);
+      console.log(address);
+
+      this.stack.conn.remember(address, extraData, (err: any) => {
+        console.error(err)
+      });
 
       this.stack.conn.connect(address, extraData, (err: any, result: any) => {
         if (err) {
+          console.log(err)
           reject(err);
         } else {
+          console.log(result)
           resolve(result);
         }
       });

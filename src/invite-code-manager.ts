@@ -37,11 +37,12 @@ export class InviteCodeManager {
       expiresMillisSinceEpoch: expiresMillisSinceEpoch,
       additionalData: this.userPublicKey,
     });
-    return invite.invite.toBase64();
+    return Buffer.from(invite.invite).toString('base64');
   }
 
   async useInvite(inviteCode: string): Promise<boolean> {
-    const decodedInvite = Uint8Array.fromBase64(inviteCode);
+    const buf = Buffer.from(inviteCode, 'base64')
+    const decodedInvite = Uint8Array.from(buf);
 
     const invite: Invite = {
       invite: decodedInvite,
