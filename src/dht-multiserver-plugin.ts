@@ -54,6 +54,7 @@ export default function makeDhtMultiserverPlugin(
   ): void {
     var clientOpts = typeof x === "string" ? parse(x) : x;
     const topic = clientOpts.topic;
+    const topicBuf = Buffer.from(topic);
 
     const connectionHandler = (conn: any, peerInfo: any) => {
       if (!peerInfo.client) {
@@ -68,12 +69,15 @@ export default function makeDhtMultiserverPlugin(
         clearInterval(retry);
         hyperswarm.removeListener("connection", connectionHandler);
 
-        cb(null, toDuplex(conn, Buffer.from(topic).toBase64()));
+        cb(null, toDuplex(conn, Buffer.from(topic).toString("base64")));
+
+        // Leave the topic so that reconnections are handled by ssb's scheduler rather
+        // the hyperswarm instance since the 'client' callback is meant to be 'fire once'
+        hyperswarm.leave(topicBuf);
       }
     };
 
     hyperswarm.on("connection", connectionHandler);
-    const topicBuf = Buffer.from(topic);
 
     const swarmTopic = hyperswarm.join(topicBuf, {
       server: false,

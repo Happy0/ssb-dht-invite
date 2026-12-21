@@ -65,7 +65,7 @@ export class InviteCodeManager {
         expiresMillisSinceEpoch:
           invite.expiresMillisSinceEpoch || 2147483647 * 1000,
         used: invite.remaining === 0,
-        inviteCode: invite.invite.toBase64(),
+        inviteCode: Buffer.from(invite.invite).toString("base64"),
         note: invite.note,
       };
 
