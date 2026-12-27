@@ -2,12 +2,13 @@ const DhtInvite = require("../dist/index").default;
 const util = require("node:util");
 const ssbKeys = require("ssb-keys");
 const Path = require("path");
+const pull = require('pull-stream')
 
 describe("End to end test", { timeout: 120000 }, () => {
   const plugin = DhtInvite({});
 
   const createSsbServer = require("ssb-server")
-    //.use(require("ssb-db"))
+    .use(require("ssb-db"))
     .use(require("ssb-replicate"))
     .use(require("ssb-friends"))
     .use(require("ssb-conn"))
@@ -58,7 +59,41 @@ describe("End to end test", { timeout: 120000 }, () => {
     );
     await util.promisify(bob.ssbDhtV2.useInvite)(invite);
 
-    // TODO: assert on following and successful replication of messages etc
-    return new Promise((resolve) => setTimeout(resolve, 120000));
+    await publishPromise(bob, { type: "post", text: "testaroonie" });
+
+    const result = await getFirstFeedMessage(alice, bob.id)
+
+    expect(result.value.content.type).toStrictEqual('post');
   });
 });
+
+function publishPromise(ssbServer, msg) {
+  return new Promise((resolve, reject) => {
+    ssbServer.publish(msg, (err, result) => {
+      if (err) {
+        reject(err);
+      } else {
+        resolve(result);
+      }
+    });
+  });
+}
+
+function getFirstFeedMessage(ssbServer, feedId) {
+  return new Promise((resolve, reject) => {
+    const source = ssbServer.createHistoryStream({ id: feedId, live: true });
+
+    pull(
+      source,
+      pull.filter((x) => !x.sync),
+      pull.take(1),
+      pull.collect((err, result) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve(result[0]);
+        }
+      }),
+    );
+  });
+}
