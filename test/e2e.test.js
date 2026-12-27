@@ -63,6 +63,10 @@ describe("End to end test", { timeout: 120000 }, () => {
     const result = await getFirstFeedMessage(alice, bob.id)
 
     expect(result.value.content.type).toStrictEqual('post');
+
+    const connectionStatuses = await getConnectionStatuses(bob);
+
+    expect(connectionStatuses).toBeDefined();
   });
 });
 
@@ -79,10 +83,18 @@ function publishPromise(ssbServer, msg) {
 }
 
 function getFirstFeedMessage(ssbServer, feedId) {
-  return new Promise((resolve, reject) => {
-    const source = ssbServer.createHistoryStream({ id: feedId, live: true });
+  const source = ssbServer.createHistoryStream({ id: feedId, live: true });
+  return getFirstStreamItem(source)
+}
 
-    pull(
+function getConnectionStatuses(ssbServer) {
+  const source = ssbServer.ssbDhtV2.getLiveDhtConnections();
+  return getFirstStreamItem(source);
+}
+
+function getFirstStreamItem(source) {
+  return new Promise((resolve, reject) => {
+     pull(
       source,
       pull.filter((x) => !x.sync),
       pull.take(1),
@@ -93,6 +105,7 @@ function getFirstFeedMessage(ssbServer, feedId) {
           resolve(result[0]);
         }
       }),
-    );
-  });
+    )
+  })
+
 }

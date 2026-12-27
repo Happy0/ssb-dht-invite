@@ -56,10 +56,10 @@ export class Connections {
 
   getLiveDhtConnections(): Source<Array<ActiveDhtConnection>> {
     return pull(
-      this.stack.conn().liveEntries(),
+      this.stack.conn.peers(),
       pull.map((entries: Array<[any, any]>) => {
         return entries
-          .filter(([address, data]) => isDhtAddress(address))
+          .filter(([address, data]) => isDhtAddress(address) && data.state === 'connected')
           .map(([_address, _data]) => ({ ident: _data.key }));
       }),
     );

@@ -1,5 +1,4 @@
 import type Hyperswarm from "hyperswarm";
-import type { Source } from "pull-stream";
 import pull from "pull-stream";
 import Abortable from "pull-abortable";
 import toPull from "stream-to-pull-stream";
@@ -8,7 +7,6 @@ import {
   makeDhtClientMultiserverAddress,
 } from "./shared.js";
 import Pushable from "pull-pushable";
-import { clearInterval } from "timers";
 import { ClientConnection } from "./swarm/client-connection.js";
 
 export type DiscoveryKeyBase64 = String;
