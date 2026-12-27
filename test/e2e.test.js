@@ -8,7 +8,6 @@ describe("End to end test", { timeout: 120000 }, () => {
   const plugin = DhtInvite({});
 
   const createSsbServer = require("ssb-server")
-    .use(require("ssb-db"))
     .use(require("ssb-replicate"))
     .use(require("ssb-friends"))
     .use(require("ssb-conn"))
