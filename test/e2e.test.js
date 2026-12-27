@@ -1,4 +1,4 @@
-const DhtInvite = require("../dist/index").default;
+const { DhtInvite } = require("../dist/index");
 const util = require("node:util");
 const ssbKeys = require("ssb-keys");
 const Path = require("path");
@@ -66,7 +66,9 @@ describe("End to end test", { timeout: 120000 }, () => {
 
     const connectionStatuses = await getConnectionStatuses(bob);
 
-    expect(connectionStatuses).toBeDefined();
+    expect(connectionStatuses.length).toStrictEqual(1)
+    expect(connectionStatuses[0].id).toStrictEqual(alice.id)
+
   });
 });
 
@@ -107,5 +109,4 @@ function getFirstStreamItem(source) {
       }),
     )
   })
-
 }

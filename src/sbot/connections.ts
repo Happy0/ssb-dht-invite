@@ -8,7 +8,7 @@ import {
 import pull from "pull-stream";
 
 export type ActiveDhtConnection = {
-  ident: string;
+  id: string;
 };
 
 export class Connections {
@@ -60,7 +60,7 @@ export class Connections {
       pull.map((entries: Array<[any, any]>) => {
         return entries
           .filter(([address, data]) => isDhtAddress(address) && data.state === 'connected')
-          .map(([_address, _data]) => ({ ident: _data.key }));
+          .map(([_address, _data]) => ({ id: _data.key }));
       }),
     );
   }

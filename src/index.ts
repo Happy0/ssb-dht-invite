@@ -22,7 +22,7 @@ import fs from "fs";
 
 const ssbPublicKeyCodec = c.utf8;
 
-export default function initDht(opts: {
+export function DhtInvite(opts: {
   connectionHyperswarm: Hyperswarm | undefined;
   inviteHyperswarm: Hyperswarm | undefined;
 }) {
