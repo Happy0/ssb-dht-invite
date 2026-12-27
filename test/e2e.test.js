@@ -69,6 +69,12 @@ describe("End to end test", { timeout: 120000 }, () => {
     expect(connectionStatuses.length).toStrictEqual(1)
     expect(connectionStatuses[0].id).toStrictEqual(alice.id)
 
+    const inviteStatuses = await util.promisify(alice.ssbDhtV2.getInviteStatuses)();
+
+    expect(inviteStatuses.length).toStrictEqual(1)
+
+    expect(inviteStatuses[0].note).toStrictEqual('testaroonie')
+    expect(inviteStatuses[0].used).toStrictEqual(true)
   });
 });
 
