@@ -11,7 +11,10 @@ export class Friends {
     const isFollowing = util.promisify(this.stack.friends.isFollowing);
     const follow = util.promisify(this.stack.friends.follow);
 
-    const alreadyFollows = await isFollowing(publicKey);
+    const alreadyFollows = await isFollowing({
+      source: this.stack.id,
+      dest: publicKey,
+    });
 
     if (!alreadyFollows) {
       await follow(publicKey, null);

@@ -7,12 +7,20 @@ export class ClientConnection {
   private hyperswarm: Hyperswarm;
   private topic: Buffer;
   private connected: boolean = false;
-  opts: { attempts: number; intervalBetweenRetryMillis: number };
+  opts: {
+    attempts: number;
+    intervalBetweenRetryMillis: number;
+    dhtProtocolPrefix: string;
+  };
 
   private constructor(
     hyperswarm: Hyperswarm,
     topic: Buffer,
-    opts: { attempts: number; intervalBetweenRetryMillis: number },
+    opts: {
+      attempts: number;
+      intervalBetweenRetryMillis: number;
+      dhtProtocolPrefix: string;
+    },
   ) {
     this.hyperswarm = hyperswarm;
     this.topic = topic;
@@ -22,7 +30,11 @@ export class ClientConnection {
   static connect(
     hyperswarm: Hyperswarm,
     topic: Buffer,
-    opts: { attempts: number; intervalBetweenRetryMillis: number },
+    opts: {
+      attempts: number;
+      intervalBetweenRetryMillis: number;
+      dhtProtocolPrefix: string;
+    },
   ) {
     return new ClientConnection(hyperswarm, topic, opts).getConnection();
   }
@@ -45,7 +57,13 @@ export class ClientConnection {
           // Leave the topic so that reconnections are handled by ssb's scheduler rather
           // the hyperswarm instance since the 'client' callback is meant to be 'fire once'
           this.hyperswarm.leave(this.topic);
-          resolve(toDuplex(conn, this.topic.toString("base64")));
+          resolve(
+            toDuplex(
+              conn,
+              this.topic.toString("base64"),
+              this.opts.dhtProtocolPrefix,
+            ),
+          );
         }
       };
 
@@ -76,7 +94,12 @@ export class ClientConnection {
 
       // If the server isn't listening on the topic when the client tries to discover peers
       const retry = setInterval(() => {
-        (swarmTopic as any).refresh();
+        try {
+          (swarmTopic as any).refresh();
+        } catch (e) {
+          console.warn(`Error while refreshing topic as client: ${e}`);
+        }
+
         if (this.connected) {
           clearInterval(retry);
           resolve();

@@ -2,10 +2,7 @@ import type Hyperswarm from "hyperswarm";
 import pull from "pull-stream";
 import Abortable from "pull-abortable";
 import toPull from "stream-to-pull-stream";
-import {
-  dhtProtocolPrefix,
-  makeDhtClientMultiserverAddress,
-} from "./shared.js";
+import { makeDhtClientMultiserverAddress } from "./shared.js";
 import Pushable from "pull-pushable";
 import { ClientConnection } from "./swarm/client-connection.js";
 
@@ -13,8 +10,9 @@ export type DiscoveryKeyBase64 = String;
 
 export default function makeDhtMultiserverPlugin(
   hyperswarm: Hyperswarm,
-  opts?: {
+  opts: {
     scope: string;
+    dhtProtocolPrefix: string;
   },
 ) {
   const topics: Array<Buffer> = [];
@@ -23,7 +21,7 @@ export default function makeDhtMultiserverPlugin(
   const topicStream = Pushable<Uint8Array<ArrayBufferLike>>();
 
   function scope() {
-    return opts?.scope || "public";
+    return opts.scope;
   }
 
   function parse(s: string): any {
@@ -31,7 +29,7 @@ export default function makeDhtMultiserverPlugin(
 
     if (
       parts[0] &&
-      parts[0] === dhtProtocolPrefix &&
+      parts[0] === opts.dhtProtocolPrefix &&
       parts[1] &&
       typeof parts[1] === "string"
     ) {
@@ -54,10 +52,14 @@ export default function makeDhtMultiserverPlugin(
     const clientOpts = typeof x === "string" ? parse(x) : x;
     const topic = clientOpts.topic;
     const topicBuf = Buffer.from(topic);
-    
-    ClientConnection.connect(hyperswarm, topicBuf, {attempts: 5, intervalBetweenRetryMillis: 5_000})
-      .then(connection => cb(null, connection))
-      .catch(err => cb(err, null))
+
+    ClientConnection.connect(hyperswarm, topicBuf, {
+      attempts: 5,
+      intervalBetweenRetryMillis: 5_000,
+      dhtProtocolPrefix: opts.dhtProtocolPrefix,
+    })
+      .then((connection) => cb(null, connection))
+      .catch((err) => cb(err, null));
   }
 
   function server(
@@ -69,7 +71,7 @@ export default function makeDhtMultiserverPlugin(
         return;
       }
 
-      onConnection(toDuplex(conn, "[server]"));
+      onConnection(toDuplex(conn, "[server]", opts.dhtProtocolPrefix));
     });
 
     const aborter = Abortable();
@@ -99,7 +101,9 @@ export default function makeDhtMultiserverPlugin(
       return;
     } else {
       return topics
-        .map((topic) => makeDhtClientMultiserverAddress(topic, ""))
+        .map((topic) =>
+          makeDhtClientMultiserverAddress(opts.dhtProtocolPrefix, topic, ""),
+        )
         .join(";");
     }
   }
@@ -121,10 +125,10 @@ export default function makeDhtMultiserverPlugin(
   };
 }
 
-function toDuplex(conn: any, address :string) {
+function toDuplex(conn: any, address: string, dhtProtocolPrefix: string) {
   const stream: any = toPull.duplex(conn);
   stream.address = `${dhtProtocolPrefix}:${address}`;
   return stream;
 }
 
-export type DhtMultiServerPlugin =ReturnType<typeof makeDhtMultiserverPlugin>;
+export type DhtMultiServerPlugin = ReturnType<typeof makeDhtMultiserverPlugin>;

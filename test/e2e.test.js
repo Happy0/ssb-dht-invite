@@ -2,7 +2,7 @@ const { DhtInvite } = require("../dist/index");
 const util = require("node:util");
 const ssbKeys = require("ssb-keys");
 const Path = require("path");
-const pull = require('pull-stream')
+const pull = require("pull-stream");
 
 describe("End to end test", { timeout: 120000 }, () => {
   const plugin = DhtInvite({});
@@ -60,21 +60,23 @@ describe("End to end test", { timeout: 120000 }, () => {
 
     await publishPromise(bob, { type: "post", text: "testaroonie" });
 
-    const result = await getFirstFeedMessage(alice, bob.id)
+    const result = await getFirstFeedMessage(alice, bob.id);
 
-    expect(result.value.content.type).toStrictEqual('post');
+    expect(result.value.content.type).toStrictEqual("post");
 
     const connectionStatuses = await getConnectionStatuses(bob);
 
-    expect(connectionStatuses.length).toStrictEqual(1)
-    expect(connectionStatuses[0].id).toStrictEqual(alice.id)
+    expect(connectionStatuses.length).toStrictEqual(1);
+    expect(connectionStatuses[0].id).toStrictEqual(alice.id);
 
-    const inviteStatuses = await util.promisify(alice.ssbDhtV2.getInviteStatuses)();
+    const inviteStatuses = await util.promisify(
+      alice.ssbDhtV2.getInviteStatuses,
+    )();
 
-    expect(inviteStatuses.length).toStrictEqual(1)
+    expect(inviteStatuses.length).toStrictEqual(1);
 
-    expect(inviteStatuses[0].note).toStrictEqual('testaroonie')
-    expect(inviteStatuses[0].used).toStrictEqual(true)
+    expect(inviteStatuses[0].note).toStrictEqual("testaroonie");
+    expect(inviteStatuses[0].used).toStrictEqual(true);
   });
 });
 
@@ -92,7 +94,7 @@ function publishPromise(ssbServer, msg) {
 
 function getFirstFeedMessage(ssbServer, feedId) {
   const source = ssbServer.createHistoryStream({ id: feedId, live: true });
-  return getFirstStreamItem(source)
+  return getFirstStreamItem(source);
 }
 
 function getConnectionStatuses(ssbServer) {
@@ -102,7 +104,7 @@ function getConnectionStatuses(ssbServer) {
 
 function getFirstStreamItem(source) {
   return new Promise((resolve, reject) => {
-     pull(
+    pull(
       source,
       pull.filter((x) => !x.sync),
       pull.take(1),
@@ -113,6 +115,6 @@ function getFirstStreamItem(source) {
           resolve(result[0]);
         }
       }),
-    )
-  })
+    );
+  });
 }

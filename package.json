@@ -1,6 +1,6 @@
 {
   "name": "@happy0/ssb-dht-invite",
-  "version": "0.0.1-beta",
+  "version": "0.0.2-beta",
   "description": "",
   "license": "MIT",
   "author": "Gordon Martin",
@@ -11,8 +11,10 @@
     "build": "tsc"
   },
   "dependencies": {
-    "@happy0/blind-pairing-persisted": "^0.0.5-beta",
+    "@happy0/blind-pairing-persisted": "file:../../../holepunch/blind-pairing-persisted",
     "blind-pairing": "^2.3.1",
+    "hyperbee": "^2.27.3",
+    "hypercore": "^11.43.2",
     "pull-abortable": "^4.1.1",
     "pull-pushable": "^2.2.0",
     "pull-stream": "^3.7.0",

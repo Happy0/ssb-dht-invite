@@ -25,20 +25,28 @@ const ssbPublicKeyCodec = c.utf8;
 export function DhtInvite(opts: {
   connectionHyperswarm: Hyperswarm | undefined;
   inviteHyperswarm: Hyperswarm | undefined;
+  dhtProtocolPrefix: string | undefined;
 }) {
   return {
     name: "ssb-dht-v2",
     version: "1.0.0",
     init: function (stack: any) {
+      const dhtProtocolPrefix = opts.dhtProtocolPrefix || "dht";
+
       const connectionHyperswarm =
         opts.connectionHyperswarm || new Hyperswarm();
       const multiServerPlugin: DhtMultiServerPlugin = initMultiserverPlugin(
         stack,
         connectionHyperswarm,
+        dhtProtocolPrefix,
       );
 
       const friends = new Friends(stack);
-      const connections = new Connections(stack, multiServerPlugin);
+      const connections = new Connections(
+        stack,
+        multiServerPlugin,
+        dhtProtocolPrefix,
+      );
 
       const userPublicKey = stack.id;
       const baseDir = createPluginDirIfNotExists(stack.config.path);
@@ -176,8 +184,12 @@ function handleInviteEvents(
 function initMultiserverPlugin(
   stack: any,
   hyperswarm: Hyperswarm,
+  dhtProtocolPrefix: string,
 ): DhtMultiServerPlugin {
-  const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm);
+  const multiserverPlugin = makeDhtMultiserverPlugin(hyperswarm, {
+    scope: "public",
+    dhtProtocolPrefix: dhtProtocolPrefix,
+  });
   stack.multiserver.transport({
     name: "dht",
     create: () => multiserverPlugin,

@@ -1,8 +1,5 @@
-export const protocolVersion = 2;
-
-export const dhtProtocolPrefix = `dht`;
-
 export const makeDhtClientMultiserverAddress = (
+  dhtProtocolPrefix: string,
   seed: Buffer<ArrayBufferLike>,
   inviterSsbKey: string,
 ) => {

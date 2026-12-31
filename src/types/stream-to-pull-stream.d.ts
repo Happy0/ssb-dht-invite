@@ -1,5 +1,4 @@
 declare module "stream-to-pull-stream" {
-  
   import type { Duplex, Sink, Source } from "pull-stream";
 
   namespace toPull {
