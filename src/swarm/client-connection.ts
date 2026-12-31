@@ -92,21 +92,21 @@ export class ClientConnection {
     return new Promise((resolve, reject) => {
       let retryCount = 0;
 
+      // TODO: make/use an async version of setInterval - the combination of callbacks and promises here is dodgy
       // If the server isn't listening on the topic when the client tries to discover peers
       const retry = setInterval(() => {
-        try {
-          (swarmTopic as any).refresh();
-        } catch (e) {
-          console.warn(`Error while refreshing topic as client: ${e}`);
-        }
-
         if (this.connected) {
           clearInterval(retry);
           resolve();
+          return;
         } else if (retryCount === this.opts.attempts) {
           reject(new Error("connection timed out"));
           clearInterval(retry);
+          return;
         }
+        (swarmTopic as any).refresh().catch((e: any) => {
+          console.warn(`Error while refreshing topic as client: ${e}`);
+        });
 
         retryCount = retryCount + 1;
       }, this.opts.intervalBetweenRetryMillis);
