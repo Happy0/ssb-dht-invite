@@ -68,7 +68,7 @@ export function DhtInvite(opts: {
           );
 
           handleInviteEvents(connections, friends, manager);
-          return manager;
+          return manager.ready().then(() => manager);
         });
       });
 
@@ -202,6 +202,9 @@ async function awaitIncomingConnections(
   connections: Connections,
 ): Promise<void> {
   for await (const outboundInvite of database.getAllOutbound()) {
-    connections.prepareToReceiveConnection(outboundInvite.key);
+    // Only listen for connections on invites that have been redeemed
+    if (outboundInvite.remaining === 0) {
+      connections.prepareToReceiveConnection(outboundInvite.key);
+    }
   }
 }
